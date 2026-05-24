@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Práctica de Fonética Chino Mandarín</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            background-color: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #d32f2f;
+            text-align: center;
+        }
+        .info {
+            background-color: #e3f2fd;
+            padding: 15px;
+            border-radius: 5px;
+            margin-bottom: 20px;
+            border-left: 4px solid #2196f3;
+        }
+        textarea {
+            width: 100%;
+            height: 150px;
+            padding: 15px;
+            font-size: 24px;
+            border: 2px solid #ddd;
+            border-radius: 5px;
+            resize: vertical;
+            box-sizing: border-box;
+        }
+        textarea:focus {
+            outline: none;
+            border-color: #d32f2f;
+        }
+        .controls {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+            flex-wrap: wrap;
+        }
+        button {
+            padding: 12px 24px;
+            font-size: 16px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: background-color 0.3s;
+        }
+        #btn-speak {
+            background-color: #d32f2f;
+            color: white;
+        }
+        #btn-speak:hover {
+            background-color: #b71c1c;
+        }
+        #btn-stop {
+            background-color: #757575;
+            color: white;
+        }
+        #btn-stop:hover {
+            background-color: #616161;
+        }
+        .settings {
+            margin-top: 20px;
+            padding: 15px;
+            background-color: #fafafa;
+            border-radius: 5px;
+        }
+        .setting-row {
+            margin: 10px 0;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+        label {
+            min-width: 100px;
+            font-weight: bold;
+        }
+        select, input[type="range"] {
+            flex: 1;
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+        }
+        .examples {
+            margin-top: 20px;
+        }
+        .example-btn {
+            background-color: #ff9800;
+            color: white;
+            margin: 5px;
+            padding: 8px 16px;
+            font-size: 14px;
+        }
+        .example-btn:hover {
+            background-color: #f57c00;
+        }
+        .status {
+            margin-top: 15px;
+            padding: 10px;
+            border-radius: 5px;
+            text-align: center;
+            font-weight: bold;
+        }
+        .status.ready {
+            background-color: #c8e6c9;
+            color: #2e7d32;
+        }
+        .status.error {
+            background-color: #ffcdd2;
+            color: #c62828;
+        }
+        .status.speaking {
+            background-color: #bbdefb;
+            color: #1565c0;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎤 Práctica de Fonética Chino Mandarín</h1>
+        
+        <div class="info">
+            <p><strong>Instrucciones:</strong> Escribe o pega texto en chino mandarín en el área de texto y presiona "Reproducir" para escuchar la pronunciación. Puedes ajustar la velocidad y el tono para mejorar tu práctica.</p>
+        </div>
+
+        <textarea id="text-input" placeholder="Escribe aquí tu texto en chino (ejemplo: 你好，世界！)">你好，世界！</textarea>
+
+        <div class="controls">
+            <button id="btn-speak">🔊 Reproducir</button>
+            <button id="btn-stop">⏹️ Detener</button>
+        </div>
+
+        <div class="settings">
+            <h3>Configuración de Voz</h3>
+            <div class="setting-row">
+                <label for="voice-select">Voz:</label>
+                <select id="voice-select"></select>
+            </div>
+            <div class="setting-row">
+                <label for="rate">Velocidad:</label>
+                <input type="range" id="rate" min="0.5" max="2" value="1" step="0.1">
+                <span id="rate-value">1.0</span>
+            </div>
+            <div class="setting-row">
+                <label for="pitch">Tono:</label>
+                <input type="range" id="pitch" min="0.5" max="2" value="1" step="0.1">
+                <span id="pitch-value">1.0</span>
+            </div>
+            <div class="setting-row">
+                <label for="volume">Volumen:</label>
+                <input type="range" id="volume" min="0" max="1" value="1" step="0.1">
+                <span id="volume-value">1.0</span>
+            </div>
+        </div>
+
+        <div class="examples">
+            <h3>Ejemplos Rápidos:</h3>
+            <button class="example-btn" onclick="loadExample('你好，很高兴认识你！')">Saludo</button>
+            <button class="example-btn" onclick="loadExample('今天天气很好。')">Clima</button>
+            <button class="example-btn" onclick="loadExample('一、二、三、四、五')">Números</button>
+            <button class="example-btn" onclick="loadExample('谢谢，再见！')">Despedida</button>
+            <button class="example-btn" onclick="loadExample('我是学生，我学习中文。')">Presentación</button>
+        </div>
+
+        <div id="status" class="status ready">Listo para reproducir</div>
+    </div>
+
+    <script>
+        // Elementos del DOM
+        const textInput = document.getElementById('text-input');
+        const btnSpeak = document.getElementById('btn-speak');
+        const btnStop = document.getElementById('btn-stop');
+        const voiceSelect = document.getElementById('voice-select');
+        const rateSlider = document.getElementById('rate');
+        const pitchSlider = document.getElementById('pitch');
+        const volumeSlider = document.getElementById('volume');
+        const rateValue = document.getElementById('rate-value');
+        const pitchValue = document.getElementById('pitch-value');
+        const volumeValue = document.getElementById('volume-value');
+        const statusDiv = document.getElementById('status');
+
+        let voices = [];
+        let synth = window.speechSynthesis;
+
+        // Actualizar valores de los sliders
+        rateSlider.addEventListener('input', () => {
+            rateValue.textContent = rateSlider.value;
+        });
+
+        pitchSlider.addEventListener('input', () => {
+            pitchValue.textContent = pitchSlider.value;
+        });
+
+        volumeSlider.addEventListener('input', () => {
+            volumeValue.textContent = volumeSlider.value;
+        });
+
+        // Cargar voces disponibles
+        function loadVoices() {
+            voices = synth.getVoices();
+            voiceSelect.innerHTML = '';
+            
+            // Filtrar y ordenar voces chinas primero
+            const chineseVoices = voices.filter(voice => 
+                voice.lang.includes('zh') || voice.lang.includes('CN') || voice.lang.includes('TW') || voice.lang.includes('HK')
+            );
+            const otherVoices = voices.filter(voice => 
+                !voice.lang.includes('zh') && !voice.lang.includes('CN') && !voice.lang.includes('TW') && !voice.lang.includes('HK')
+            );
+
+            // Agregar voces chinas primero
+            chineseVoices.forEach(voice => {
+                const option = document.createElement('option');
+                option.textContent = `${voice.name} (${voice.lang})`;
+                option.setAttribute('data-lang', voice.lang);
+                option.setAttribute('data-name', voice.name);
+                voiceSelect.appendChild(option);
+            });
+
+            // Separador
+            if (chineseVoices.length > 0 && otherVoices.length > 0) {
+                const separator = document.createElement('option');
+                separator.textContent = '─── Otras Voces ───';
+                separator.disabled = true;
+                voiceSelect.appendChild(separator);
+            }
+
+            // Agregar otras voces
+            otherVoices.forEach(voice => {
+                const option = document.createElement('option');
+                option.textContent = `${voice.name} (${voice.lang})`;
+                option.setAttribute('data-lang', voice.lang);
+                option.setAttribute('data-name', voice.name);
+                voiceSelect.appendChild(option);
+            });
+
+            updateStatus('ready');
+        }
+
+        // Actualizar estado
+        function updateStatus(state) {
+            statusDiv.className = 'status ' + state;
+            switch(state) {
+                case 'ready':
+                    statusDiv.textContent = 'Listo para reproducir';
+                    break;
+                case 'speaking':
+                    statusDiv.textContent = 'Reproduciendo...';
+                    break;
+                case 'error':
+                    statusDiv.textContent = 'Error: No se encontró una voz adecuada';
+                    break;
+            }
+        }
+
+        // Función para hablar
+        function speak() {
+            const text = textInput.value.trim();
+            
+            if (!text) {
+                alert('Por favor, escribe algún texto en chino.');
+                return;
+            }
+
+            // Cancelar cualquier reproducción anterior
+            synth.cancel();
+
+            const utterance = new SpeechSynthesisUtterance(text);
+            
+            // Configurar voz seleccionada
+            const selectedOption = voiceSelect.selectedOptions[0];
+            if (selectedOption) {
+                const selectedVoice = voices.find(voice => 
+                    voice.name === selectedOption.getAttribute('data-name')
+                );
+                if (selectedVoice) {
+                    utterance.voice = selectedVoice;
+                }
+            }
+
+            // Configurar parámetros
+            utterance.rate = parseFloat(rateSlider.value);
+            utterance.pitch = parseFloat(pitchSlider.value);
+            utterance.volume = parseFloat(volumeSlider.value);
+
+            // Eventos
+            utterance.onstart = () => {
+                updateStatus('speaking');
+            };
+
+            utterance.onend = () => {
+                updateStatus('ready');
+            };
+
+            utterance.onerror = (event) => {
+                console.error('Error en speech synthesis:', event);
+                updateStatus('error');
+            };
+
+            // Reproducir
+            synth.speak(utterance);
+        }
+
+        // Cargar ejemplo
+        function loadExample(text) {
+            textInput.value = text;
+        }
+
+        // Event Listeners
+        btnSpeak.addEventListener('click', speak);
+        
+        btnStop.addEventListener('click', () => {
+            synth.cancel();
+            updateStatus('ready');
+        });
+
+        // Cargar voces cuando estén disponibles
+        if (speechSynthesis.onvoiceschanged !== undefined) {
+            speechSynthesis.onvoiceschanged = loadVoices;
+        }
+
+        // Intentar cargar voces inmediatamente
+        loadVoices();
+
+        // Si no hay voces después de un tiempo, intentar de nuevo
+        setTimeout(() => {
+            if (voices.length === 0) {
+                loadVoices();
+            }
+        }, 1000);
+    </script>
+</body>
+</html>
