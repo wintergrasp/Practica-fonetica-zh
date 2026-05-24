@@ -271,14 +271,80 @@
             }
         }
 
+        // Diccionario de conversión Pinyin a Hanzi para mejorar la pronunciación
+        const pinyinToHanzi = {
+            // Saludos y básicos
+            "nǐ hǎo": "你好",
+            "nǐhǎo": "你好",
+            "xiè xie": "谢谢",
+            "xièxie": "谢谢",
+            "zài jiàn": "再见",
+            "zàijiàn": "再见",
+            "wǒ ài nǐ": "我爱你",
+            "wǒàinǐ": "我爱你",
+            "mā ma": "妈妈",
+            "māma": "妈妈",
+            "bà ba": "爸爸",
+            "bàba": "爸爸",
+            "duì bu qǐ": "对不起",
+            "duìbuqǐ": "对不起",
+            "méi guān xi": "没关系",
+            "méiguānxi": "没关系",
+            "zǎo shang hǎo": "早上好",
+            "zǎoshanghǎo": "早上好",
+            "wǎn shang hǎo": "晚上好",
+            "wǎnshanghǎo": "晚上好",
+            
+            // Números
+            "yī": "一", "èr": "二", "sān": "三", "sì": "四", "wǔ": "五",
+            "liù": "六", "qī": "七", "bā": "八", "jiǔ": "九", "shí": "十",
+            
+            // Frases útiles
+            "wǒ bù dǒng": "我不懂",
+            "wǒbùdǒng": "我不懂",
+            "qǐng wèn": "请问",
+            "qǐngwèn": "请问",
+            "duō shǎo qián": "多少钱",
+            "duōshǎoqián": "多少钱",
+            "wǒ yào": "我要",
+            "wǒyào": "我要",
+            "xiè xie nǐ": "谢谢你",
+            "xièxienǐ": "谢谢你",
+            "huān yíng": "欢迎",
+            "huānyíng": "欢迎"
+        };
+
+        // Función auxiliar para escapar caracteres especiales en regex
+        function escapeRegExp(string) {
+            return string.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        }
+
+        // Función para convertir texto con pinyin a hanzi cuando sea posible
+        function convertPinyinToHanzi(text) {
+            let convertedText = text;
+            
+            // Ordenar claves por longitud (de mayor a menor) para evitar reemplazos parciales
+            const sortedKeys = Object.keys(pinyinToHanzi).sort((a, b) => b.length - a.length);
+            
+            for (const pinyin of sortedKeys) {
+                const regex = new RegExp(`\\b${escapeRegExp(pinyin)}\\b`, 'gi');
+                convertedText = convertedText.replace(regex, pinyinToHanzi[pinyin]);
+            }
+            
+            return convertedText;
+        }
+
         // Función para hablar
         function speak() {
-            const text = textInput.value.trim();
+            let text = textInput.value.trim();
             
             if (!text) {
                 alert('Por favor, escribe algún texto en chino.');
                 return;
             }
+
+            // Convertir pinyin a hanzi antes de hablar para mejor pronunciación
+            text = convertPinyinToHanzi(text);
 
             // Cancelar cualquier reproducción anterior
             synth.cancel();
